@@ -21,3 +21,8 @@ __pycache__/
 
 # Logs
 *.log
+# Persistent local databases and generated data
+data/*
+!data/documents/
+data/documents/*
+!data/documents/sample.pdf
