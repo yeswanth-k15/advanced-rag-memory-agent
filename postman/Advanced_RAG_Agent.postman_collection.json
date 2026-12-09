@@ -1,0 +1,78 @@
+
+{
+  "info": {
+    "name": "Advanced RAG Agent API",
+    "description": "API collection for testing hybrid retrieval, Cohere reranking, context compression, semantic memory, and telemetry.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "user_id",
+      "value": "usr_99"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/health"
+      }
+    },
+    {
+      "name": "Root Endpoint",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/"
+      }
+    },
+    {
+      "name": "Chat - Save User Preferences",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"Hello! I work in Python and prefer brief, code-only responses.\",\n  \"user_id\": \"{{user_id}}\",\n  \"session_id\": \"session_01\"\n}"
+        },
+        "url": "{{base_url}}/api/chat"
+      }
+    },
+    {
+      "name": "Chat - Test Semantic Memory",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"Write a quick merge sort routine.\",\n  \"user_id\": \"{{user_id}}\",\n  \"session_id\": \"session_02\"\n}"
+        },
+        "url": "{{base_url}}/api/chat"
+      }
+    },
+    {
+      "name": "Get User Memories",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/users/{{user_id}}/memories"
+      }
+    }
+  ]
+}
