@@ -1,3 +1,4 @@
+import re
 
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -11,16 +12,18 @@ def create_parent_child_chunks(
     chunk_overlap: int = 20,
 ) -> tuple[list[Document], list[Document]]:
 
+    separators = ["\n\n", "\n", ". ", " ", ""]
+
     parent_splitter = RecursiveCharacterTextSplitter(
         chunk_size=parent_chunk_size,
         chunk_overlap=chunk_overlap,
-        separators=["\n\n", "\n", ". ", " ", ""],
+        separators=separators,
     )
 
     child_splitter = RecursiveCharacterTextSplitter(
         chunk_size=child_chunk_size,
-        chunk_overlap=20,
-        separators=["\n\n", "\n", ". ", " ", ""],
+        chunk_overlap=chunk_overlap,
+        separators=separators,
     )
 
     parent_texts = parent_splitter.split_text(text)
@@ -28,7 +31,11 @@ def create_parent_child_chunks(
     parent_documents = []
     child_documents = []
 
+    # Track the current section across child chunks.
+    current_section_type = "content"
+
     for parent_id, parent_text in enumerate(parent_texts):
+
         parent_doc = Document(
             page_content=parent_text,
             metadata={
@@ -42,11 +49,20 @@ def create_parent_child_chunks(
         child_texts = child_splitter.split_text(parent_text)
 
         for child_text in child_texts:
+
+            # Detect the beginning of the practice-question section.
+            if re.search(
+                r"(?im)^\s*(?:\d+\.\s*)?Practice Questions\b",
+                child_text,
+            ):
+                current_section_type = "practice_questions"
+
             child_doc = Document(
                 page_content=child_text,
                 metadata={
                     "parent_id": str(parent_id),
                     "source": source,
+                    "section_type": current_section_type,
                 },
             )
 

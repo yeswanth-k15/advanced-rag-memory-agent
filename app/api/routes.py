@@ -1,4 +1,6 @@
 
+import logging
+
 from fastapi import APIRouter, HTTPException
 
 from app.api.schemas import ChatRequest, ChatResponse
@@ -8,6 +10,8 @@ from app.memory.memory_service import (
 )
 from app.services.chat_service import process_chat
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["RAG Agent"])
 
@@ -22,35 +26,53 @@ def chat(request: ChatRequest):
             user_id=request.user_id,
         )
 
-        # Store the user's message for future personalization.
-        save_memory(user_id=request.user_id, message=request.query)
+    except Exception:
+        logger.exception("Chat processing failed")
 
-        return ChatResponse(
-            answer=result["answer"],
-            user_id=request.user_id,
-            session_id=request.session_id,
-            retrieval_latency_ms=result["retrieval_latency_ms"],
-            rerank_latency_ms=result["rerank_latency_ms"],
-            generation_latency_ms=result["generation_latency_ms"],
-            total_latency_ms=result["total_latency_ms"],
-        )
-
-    except Exception as exc:
         raise HTTPException(
             status_code=500,
-            detail=str(exc),
-        ) from exc
+            detail="Unable to process the chat request.",
+        )
+
+    # Memory saving is separate so a memory failure
+    # does not discard an already generated answer.
+    try:
+        save_memory(
+            user_id=request.user_id,
+            message=request.query,
+        )
+
+    except Exception:
+        logger.exception("Failed to save user memory")
+
+    return ChatResponse(
+        answer=result["answer"],
+        user_id=request.user_id,
+        session_id=request.session_id,
+        retrieval_latency_ms=result["retrieval_latency_ms"],
+        rerank_latency_ms=result["rerank_latency_ms"],
+        generation_latency_ms=result["generation_latency_ms"],
+        total_latency_ms=result["total_latency_ms"],
+    )
 
 
 @router.get("/users/{user_id}/memories")
 def user_memories(user_id: str):
-    """Return all stored memories for a user."""
+    """Return stored memories for a user."""
+
+    if not user_id.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="User ID cannot be empty.",
+        )
 
     try:
-        return get_user_memories(user_id)
+        return get_user_memories(user_id.strip())
 
-    except Exception as exc:
+    except Exception:
+        logger.exception("Failed to retrieve user memories")
+
         raise HTTPException(
             status_code=500,
-            detail=str(exc),
-        ) from exc
+            detail="Unable to retrieve user memories.",
+        )

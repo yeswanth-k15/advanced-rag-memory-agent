@@ -1,3 +1,4 @@
+
 from functools import lru_cache
 from pathlib import Path
 from time import perf_counter
@@ -12,6 +13,9 @@ from app.services.llm_service import generate_answer
 
 DOCUMENT_PATH = Path("data/documents/sample.pdf")
 
+# Experimentally selected threshold for this document.
+COHERE_SCORE_THRESHOLD = 0.15
+
 
 @lru_cache(maxsize=1)
 def get_hybrid_retriever():
@@ -22,11 +26,12 @@ def get_hybrid_retriever():
 @lru_cache(maxsize=1)
 def get_compression_retriever():
     """Build and cache the contextual compression retriever."""
+
     hybrid_retriever = get_hybrid_retriever()
 
     return create_contextual_compression_retriever(
         hybrid_retriever=hybrid_retriever,
-        score_threshold=0.30,
+        score_threshold=COHERE_SCORE_THRESHOLD,
     )
 
 
@@ -38,6 +43,7 @@ def process_chat(query: str, user_id: str) -> dict:
         user_id=user_id,
         query=query,
     )
+
     user_memories = [
         item["memory"]
         for item in memory_result.get("results", [])
@@ -48,14 +54,16 @@ def process_chat(query: str, user_id: str) -> dict:
             f"Document not found: {DOCUMENT_PATH}"
         )
 
-    # Perform hybrid retrieval and Cohere context compression.
+    # Perform hybrid child retrieval and Cohere compression.
     compression_retriever = get_compression_retriever()
+
     compressed_documents = compression_retriever.invoke(query)
 
-    # Read the actual timings recorded by the components.
+    # Read actual retrieval and reranking timings.
     retrieval_latency_ms = (
         compression_retriever.base_retriever._last_latency_ms
     )
+
     rerank_latency_ms = (
         compression_retriever.base_compressor._last_latency_ms
     )
@@ -84,8 +92,16 @@ def process_chat(query: str, user_id: str) -> dict:
 
     return {
         "answer": answer,
-        "retrieval_latency_ms": round(retrieval_latency_ms, 2),
-        "rerank_latency_ms": round(rerank_latency_ms, 2),
-        "generation_latency_ms": round(generation_latency_ms, 2),
-        "total_latency_ms": round(total_latency_ms, 2),
+        "retrieval_latency_ms": round(
+            retrieval_latency_ms, 2
+        ),
+        "rerank_latency_ms": round(
+            rerank_latency_ms, 2
+        ),
+        "generation_latency_ms": round(
+            generation_latency_ms, 2
+        ),
+        "total_latency_ms": round(
+            total_latency_ms, 2
+        ),
     }

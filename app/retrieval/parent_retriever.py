@@ -8,7 +8,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from app.retrieval.vector_store import create_vector_store
 
 
-PARENT_STORE_PATH = Path("data/parent_documents")
+PARENT_STORE_PATH = Path("data/parent_documents_clean")
 PARENT_STORE_PATH.mkdir(parents=True, exist_ok=True)
 
 SEPARATORS = ["\n\n", "\n", ". ", " ", ""]

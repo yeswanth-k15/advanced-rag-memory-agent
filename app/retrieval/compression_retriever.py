@@ -13,7 +13,7 @@ from app.retrieval.cohere_reranker import reranker
 
 
 class HybridSearchBaseRetriever(BaseRetriever):
-    """Adapt hybrid search to LangChain's retriever interface."""
+    """Adapt hybrid child-level retrieval to LangChain."""
 
     hybrid_retriever: Any = Field(exclude=True)
 
@@ -24,7 +24,8 @@ class HybridSearchBaseRetriever(BaseRetriever):
     def _get_relevant_documents(self, query: str, *, run_manager):
         start = perf_counter()
 
-        results = self.hybrid_retriever.search(
+        # Retrieve child chunks using hybrid-ranked parents.
+        results = self.hybrid_retriever.search_child_candidates(
             query=query,
             k=20,
         )
@@ -33,13 +34,14 @@ class HybridSearchBaseRetriever(BaseRetriever):
             perf_counter() - start
         ) * 1000
 
-        return [document for document, score in results]
+        return results
 
 
 class CohereThresholdCompressor(BaseDocumentCompressor):
-    """Rerank documents and filter by Cohere relevance score."""
+    """Rerank child documents and filter by relevance score."""
 
     cohere_reranker: Any = Field(exclude=True)
+
     score_threshold: float = 0.30
     top_n: int = 5
 
@@ -74,7 +76,9 @@ class CohereThresholdCompressor(BaseDocumentCompressor):
 
             if score >= self.score_threshold:
                 document = documents[index]
+
                 document.metadata["relevance_score"] = score
+
                 compressed_documents.append(document)
 
         self._last_latency_ms = (
@@ -86,9 +90,9 @@ class CohereThresholdCompressor(BaseDocumentCompressor):
 
 def create_contextual_compression_retriever(
     hybrid_retriever,
-    score_threshold: float = 0.30,
+    score_threshold: float = 0.15,
 ) -> ContextualCompressionRetriever:
-    """Create a LangChain compression retriever using Cohere."""
+    """Create a child-level compression retriever using Cohere."""
 
     base_retriever = HybridSearchBaseRetriever(
         hybrid_retriever=hybrid_retriever,

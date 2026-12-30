@@ -10,7 +10,7 @@ from app.ingestion.document_loader import load_pdf
 from app.ingestion.chunker import create_parent_child_chunks
 
 
-COLLECTION_NAME = "rag_documents"
+COLLECTION_NAME = "rag_documents_clean"
 VECTOR_SIZE = 1024
 
 QDRANT_PATH = Path(settings.QDRANT_PATH)
